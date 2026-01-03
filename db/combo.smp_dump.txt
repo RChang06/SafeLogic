@@ -1,0 +1,22 @@
+
+State Machine - |combo|state_d
+Name state_d.ENTERAT state_d.CLOSED state_d.SETPW state_d.OPEN state_d.CHECK 
+state_d.OPEN 0 0 0 0 0 
+state_d.SETPW 0 0 1 1 0 
+state_d.CLOSED 0 1 0 1 0 
+state_d.ENTERAT 1 0 0 1 0 
+state_d.CHECK 0 0 0 1 1 
+
+State Machine - |combo|present_state
+Name present_state.ENTERAT present_state.CLOSED present_state.SETPW present_state.OPEN present_state.CHECK 
+present_state.OPEN 0 0 0 0 0 
+present_state.SETPW 0 0 1 1 0 
+present_state.CLOSED 0 1 0 1 0 
+present_state.ENTERAT 1 0 0 1 0 
+present_state.CHECK 0 0 0 1 1 
+
+State Machine - |combo|cap_s
+Name cap_s.CAP_IDLE cap_s.CAP_PULSE cap_s.CAP_WAIT1 
+cap_s.CAP_IDLE 0 0 0 
+cap_s.CAP_WAIT1 1 0 1 
+cap_s.CAP_PULSE 1 1 0 

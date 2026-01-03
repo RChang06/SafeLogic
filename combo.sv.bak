@@ -1,0 +1,139 @@
+module fsm_gates(
+	 input  logic clk,
+    input  logic RESETN,        
+    input  logic tryNextState,     
+    input  logic reset,     
+    input  logic unlock_enable, 
+    output logic PRESENT_STATE
+);
+	 logic present_state_reg; 
+    logic next_state;      
+	
+    assign PRESENT_STATE = present_state_reg;
+    always_comb begin
+        next_state = present_state_reg; // default: hold state
+
+        if (reset) begin
+            next_state = 1'b1; // force locked
+        end
+        else if (tryNextState) begin
+            if (present_state_reg == 1'b1) begin
+                // Currently OPEN → user starts typing → LOCK it
+                next_state = 1'b0;
+            end else begin
+                if (unlock_enable) begin
+                    next_state = 1'b1; // correct → OPEN
+                end else begin
+                    next_state = 1'b0; // wrong → stay LOCKED
+                end
+            end
+        end
+        // If tryNextState=0, stay in current state
+    end
+
+    always_ff @(posedge clk) begin
+        if (~RESETN) begin
+            present_state_reg <= 1'b1;
+        end else begin
+            present_state_reg <= next_state;
+        end
+    end
+
+
+endmodule
+
+
+
+
+module combo (
+input logic MAX10_CLK1_50,
+input key_validn, 
+input key_code[3:0],
+output logic [9:0] LEDR,
+output logic [7:0] HEX5,
+output logic [7:0] HEX4,
+output logic [7:0] HEX3,
+output logic [7:0] HEX2,
+output logic [7:0] HEX1,
+output logic [7:0] HEX0 
+);
+
+
+
+
+logic PRESENT_STATE = 1'b1; 
+logic RESETN
+logic key_validn_meta, key_validn_sync;
+logic [23:0] ATTEMPT = 0;
+logic [3:0] key_code_meta, key_code_sync;
+logic [23:0] PASSWORD = 0;
+logic unlock_enable;
+assign unlock_enable = (PASSWORD == ATTEMPT);
+
+
+always_ff @(posedge MAX10_CLk1_50) begin 
+    key_validn_meta <= key_validn;
+    key_code_meta   <= key_code;
+
+    key_validn_sync <= key_validn_meta;
+    key_code_sync   <= key_code_meta;
+end
+
+//compare if valid turns to zero
+logic key_validn_sync_d1;
+always_ff @(posedge clk) begin
+    key_validn_sync_d1 <= key_validn_sync;
+end
+
+logic new_key;
+assign new_key = key_validn_sync_d1 & (~key_validn_sync);
+
+// 6-digit attempt buffer: [23:20]=oldest, [3:0]=newest
+logic actual
+logic reset = 1'b0; 
+logic tryNextState = 1'b0;
+//12 = reset
+//14 = enter; 
+
+always_ff @(posedge clk) begin
+	if (new_key) begin
+		if (key_code_sync == 12) begin
+			reset <= 1; 
+		end
+		else if (key_code_sync == 14) begin
+			tryNextState <= 1'b1;
+		end
+		else begin
+		  // Shift left by 4 bits, insert new key at LSB
+			attempt <= {attempt[19:0], key_code_sync};
+		end	
+	end
+end
+fsm_gates fsm (
+	.clk(MAX10_CLK1_50),
+   .RESETN(1'b1),              
+   .tryNextState(tryNextState),
+   .reset(reset),
+   .unlock_enable(unlock_enable),
+   .PRESENT_STATE(PRESENT_STATE)
+);
+
+
+
+always_comb begin
+	if (PRESENT_STATE) begin
+		hexStateValue = 48'hFC_C0_8C_86_AB_F7;
+	end
+	else begin
+		hexStateValue = 48'hC7_C0_C6_89_86_C0;
+	end
+	HEX5 = hexStateValue[47:40];
+	HEX4 = hexStateValue[39:32];
+	HEX3 = hexStateValue[31:24];
+	HEX2 = hexStateValue[23:16];
+	HEX1 = hexStateValue[15:8];
+	HEX0 = hexStateValue[7:0];
+
+end
+
+endmodule
